@@ -16,27 +16,39 @@ select,input,textarea{box-sizing:border-box;width:100%;padding:10px;border:1px s
 button,.book,.call{border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:10px 14px;font:inherit;cursor:pointer;text-decoration:none}
 .book,button.primary{background:var(--go);border-color:var(--go);color:var(--on);font-weight:600}
 .call{border-color:var(--go);color:var(--go);font-weight:600}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.intro p{margin:6px 0}
+.share-status{min-height:1.4em}
+.area-filter{display:block;margin:10px 0 16px}
+.trust-note{margin:16px 0;padding:12px 14px;border-left:3px solid var(--go);background:var(--card);border-radius:0 8px 8px 0}
+footer{border-top:1px solid var(--line);margin-top:24px;padding-top:16px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
 <h1>Kumasi Home Services</h1>
-<p class="mute">Find a provider by service, then call or book on WhatsApp.</p>
+<div class="intro">
+<p class="mute">Choose a service to find local providers. Call or book directly on WhatsApp.</p>
+<button type="button" id="share" class="call">Share this website</button>
+</div>
+<p id="shareStatus" class="mute share-status" aria-live="polite"></p>
 
-<style>.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}form{display:grid;gap:8px;margin-top:12px}.rev{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.group{margin:22px 0 10px}.group h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px solid var(--go);padding-bottom:6px}</style>
+<style>.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}form{display:grid;gap:8px;margin-top:12px}.rev{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.group{margin:22px 0 10px}.group h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px solid var(--go);padding-bottom:6px;margin-bottom:8px}</style>
 <style>.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.cats button{padding:18px 10px;font-weight:600;border-radius:12px}.cats span{display:block;font-size:2rem;line-height:1.3}.stars{display:flex;align-items:center;gap:2px;margin-top:10px;flex-wrap:wrap}.stars button{border:0;background:none;padding:4px;font-size:1.7rem;color:#d99a00}.cats button[aria-pressed="true"]{background:var(--go);border-color:var(--go);color:var(--on)}</style>
 <div class="cats" id="cats"></div>
-<label id="areaBox" hidden>Area<select id="area"><option value="">All areas</option></select></label>
+<label id="areaBox" class="area-filter" hidden>Filter by area<select id="area"><option value="">All areas</option></select></label>
+<p class="mute trust-note">Provider details are shared for your convenience. Please confirm availability and price directly before booking.</p>
 <div id="list" aria-live="polite"></div>
 
 <section class="card">
 <h2>Can't find your service?</h2>
 <p class="mute">Tell us what you need and we will look for it.</p>
+<p class="mute">This opens WhatsApp with your message ready. Review it and tap Send to contact us.</p>
 <form id="req">
 <label>What do you need?<textarea id="need" maxlength="300" required></textarea></label>
 <label>Your area<input id="where" maxlength="60" required></label>
-<button type="button" id="send" class="book">WhatsApp requests unavailable</button>
+<button type="button" id="send" class="book">Send request on WhatsApp</button>
 <p id="reqStatus" class="mute" aria-live="polite"></p>
 </form>
 </section>
@@ -44,17 +56,20 @@ button,.book,.call{border:1px solid var(--line);border-radius:8px;background:var
 <section class="card">
 <h2>Contact us</h2>
 <p class="mute">Questions, complaints, or want to join as a provider?</p>
+<p class="mute">Your message opens in WhatsApp. Review it and tap Send to contact us.</p>
 <form id="contact">
 <label>Your name<input id="cname" maxlength="60" required></label>
 <label>Message<textarea id="cmsg" maxlength="500" required></textarea></label>
-<button class="primary">Submit contact request</button>
+<button class="primary">Send contact request on WhatsApp</button>
 <p id="cStatus" class="mute" aria-live="polite"></p>
 </form>
 </section>
+<footer class="mute">© <span id="year"></span> Kumasi Home Services</footer>
 </main>
 <script>
 // Your own WhatsApp number (requests, reviews, contact): country code, digits only (233...).
-const MY_WHATSAPP="";
+const MY_WHATSAPP="233598121897";
+document.getElementById("year").textContent=new Date().getFullYear();
 function sendToUs(msg,status){
  if(!MY_WHATSAPP){status.textContent="WhatsApp requests are not available yet because the business number is not configured. Nothing was sent. Please use a provider’s direct Call or WhatsApp buttons.";return}
  const url="https://wa.me/"+MY_WHATSAPP+"?text="+encodeURIComponent(msg);
@@ -72,6 +87,17 @@ document.getElementById("contact").onsubmit=e=>{
  e.preventDefault();
  sendToUs("Hello, my name is "+val("cname")+".\n"+val("cmsg"),document.getElementById("cStatus"));
 };
+document.getElementById("share").onclick=async()=>{
+ const data={title:document.title,text:"Find a provider with Kumasi Home Services.",url:window.location.href};
+ const status=document.getElementById("shareStatus");
+ if(navigator.share){
+  try{await navigator.share(data);status.textContent="Thanks for sharing Kumasi Home Services."}
+  catch(e){if(e.name!=="AbortError")status.textContent="Sharing is unavailable right now. You can copy the website link from your browser address bar."}
+  return;
+ }
+ try{await navigator.clipboard.writeText(data.url);status.textContent="Website link copied. You can now send it to your friends."}
+ catch(e){status.textContent="To share this website, copy its link from your browser address bar."}
+};
 </script>
 <script>
 // Service categories, in the order they show on the page. To add a new service, add its name here.
@@ -86,7 +112,7 @@ const PROVIDERS=[
  {id:"p2",name:"Richard",cat:"AC repair",areas:["Ahodwo","Nhyiaeso","Adum"],langs:"",phone:"233246138321",whatsapp:"233246138321"},
  {id:"p3",name:"Kwame",cat:"Electrician",areas:["Asokwa","Ahodwo","Santasi"],langs:"",phone:"233596876390",whatsapp:"233596876390"},
  {id:"p1",name:"Ibrahima",cat:"Plumber",areas:["Bantama","Suame","Adum","Daban New Site"],langs:"",phone:"233240330052",whatsapp:"233240330052"},
- {id:"p4",name:"Eddy",cat:"Mechanic",areas:[],langs:"",phone:"233243752284",whatsapp:"233243752284"}
+ {id:"p4",name:"Eddy",cat:"Mechanic",areas:["Daban New Site","Kaase","Ahodwo","Atonsu"],langs:"",phone:"233243752284",whatsapp:"233243752284"}
 ];
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
@@ -101,13 +127,15 @@ function card(p){
  box.append(el("h3",p.name),el("p",p.cat+" · "+(p.areas.length?p.areas.join(", "):"Location: unknown")));
  if(p.langs)box.append(el("p","Speaks: "+p.langs,"mute"));
  const avg=rs.length?rs.reduce((t,r)=>t+r.stars,0)/rs.length:0,n=Math.round(avg);
- box.append(el("p",rs.length?"★".repeat(n)+"☆".repeat(5-n)+" "+avg.toFixed(1)+" ("+rs.length+")":"No ratings yet","mute"));
+ box.append(el("p",rs.length?"★".repeat(n)+"☆".repeat(5-n)+" "+avg.toFixed(1)+" ("+rs.length+" verified)":"No verified ratings yet","mute"));
  const row=el("div","","row"),msg="Hello "+p.name+", I got your number from the Kumasi Home Services website. I need help with: ";
  const status=el("p","","mute");
  if(tel){const call=el("a","Call","call");call.href="tel:+"+tel;call.setAttribute("aria-label","Call "+p.name);row.append(call)}
  if(p.whatsapp){const book=el("a","Book on WhatsApp","book");book.href="https://wa.me/"+digits(p.whatsapp)+"?text="+encodeURIComponent(msg);book.target="_blank";book.rel="noopener";row.append(book)}
+ if(MY_WHATSAPP){const feedback=el("a","Leave feedback","call");feedback.href="https://wa.me/"+digits(MY_WHATSAPP)+"?text="+encodeURIComponent("Hello, I completed a service with "+p.name+" ("+p.cat+"). I would like to share feedback: ");feedback.target="_blank";feedback.rel="noopener";row.append(feedback)}
+ if(MY_WHATSAPP){const report=el("a","Report listing","call");report.href="https://wa.me/"+digits(MY_WHATSAPP)+"?text="+encodeURIComponent("Hello, I would like to report incorrect details for "+p.name+" ("+p.cat+"). The issue is: ");report.target="_blank";report.rel="noopener";row.append(report)}
  box.append(row,status);
- box.append(el("p","Ratings are unavailable. No ratings have been collected yet.","mute"));
+ box.append(el("p",rs.length?"Ratings are based on feedback checked by Kumasi Home Services.":"Ratings will appear after customer feedback has been checked.","mute"));
  return box;
 }
 function render(){
