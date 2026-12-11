@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kumasi Home Services</title>
-<meta name="claude:search" content="A simple directory of AC repairers, electricians, plumbers and mechanics in Kumasi, grouped by service. Filter by service and area, call a provider or book on WhatsApp, and rate with stars.">
+<meta name="claude:search" content="A simple directory of AC repairers, electricians, plumbers and mechanics in Kumasi, grouped by service. Filter by service and area, call a provider or book on WhatsApp, and see whether ratings are available.">
 <style>
 :root{--bg:#f5f6f3;--card:#fff;--ink:#17211c;--mute:#5d6a63;--line:#dde2dd;--go:#12703f;--on:#fff}
 @media (prefers-color-scheme:dark){:root{--bg:#121614;--card:#1b211e;--ink:#eef2ef;--mute:#a3b0a9;--line:#2e3732;--go:#4cc382;--on:#08170f}}
@@ -36,7 +36,7 @@ button,.book,.call{border:1px solid var(--line);border-radius:8px;background:var
 <form id="req">
 <label>What do you need?<textarea id="need" maxlength="300" required></textarea></label>
 <label>Your area<input id="where" maxlength="60" required></label>
-<a href="#" id="send" class="book" style="text-align:center">Send request on WhatsApp</a>
+<button type="button" id="send" class="book">WhatsApp requests unavailable</button>
 <p id="reqStatus" class="mute" aria-live="polite"></p>
 </form>
 </section>
@@ -47,7 +47,7 @@ button,.book,.call{border:1px solid var(--line);border-radius:8px;background:var
 <form id="contact">
 <label>Your name<input id="cname" maxlength="60" required></label>
 <label>Message<textarea id="cmsg" maxlength="500" required></textarea></label>
-<button class="primary">Send on WhatsApp</button>
+<button class="primary">Submit contact request</button>
 <p id="cStatus" class="mute" aria-live="polite"></p>
 </form>
 </section>
@@ -56,7 +56,7 @@ button,.book,.call{border:1px solid var(--line);border-radius:8px;background:var
 // Your own WhatsApp number (requests, reviews, contact): country code, digits only (233...).
 const MY_WHATSAPP="";
 function sendToUs(msg,status){
- if(!MY_WHATSAPP){status.textContent="No number added yet, so nothing was sent. The message would be: "+msg;return}
+ if(!MY_WHATSAPP){status.textContent="WhatsApp requests are not available yet because the business number is not configured. Nothing was sent. Please use a provider’s direct Call or WhatsApp buttons.";return}
  const url="https://wa.me/"+MY_WHATSAPP+"?text="+encodeURIComponent(msg);
  const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.textContent="Open WhatsApp";
  status.replaceChildren(a,document.createTextNode(" and press send to finish."));
@@ -80,12 +80,12 @@ const SERVICES=["AC repair","Electrician","Plumber","Mechanic"];
 // phone = number for the Call button, whatsapp = number for WhatsApp (often the same).
 // Both with country code, digits only (233...). Numbers are not printed on the page.
 // Leave areas:[] if not known yet: the provider then shows for every area.
-// To publish ratings you received, add to that provider: reviews:[{stars:5},{stars:4}]
+// Add only real ratings after they have been collected and verified.
 const ICONS={"AC repair":"❄️","Electrician":"⚡","Plumber":"🚰","Mechanic":"🔧"};
 const PROVIDERS=[
- {id:"p2",name:"Richard",cat:"AC repair",areas:[],langs:"",phone:"233246138321",whatsapp:"233246138321"},
- {id:"p3",name:"Kwame",cat:"Electrician",areas:[],langs:"",phone:"233596876390",whatsapp:"233596876390"},
- {id:"p1",name:"Ibrahima",cat:"Plumber",areas:[],langs:"",phone:"233240330052",whatsapp:"233240330052"},
+ {id:"p2",name:"Richard",cat:"AC repair",areas:["Ahodwo","Nhyiaeso","Adum"],langs:"",phone:"233246138321",whatsapp:"233246138321"},
+ {id:"p3",name:"Kwame",cat:"Electrician",areas:["Asokwa","Ahodwo","Santasi"],langs:"",phone:"233596876390",whatsapp:"233596876390"},
+ {id:"p1",name:"Ibrahima",cat:"Plumber",areas:["Bantama","Suame","Adum","Daban New Site"],langs:"",phone:"233240330052",whatsapp:"233240330052"},
  {id:"p4",name:"Eddy",cat:"Mechanic",areas:[],langs:"",phone:"233243752284",whatsapp:"233243752284"}
 ];
 const $=id=>document.getElementById(id);
@@ -98,7 +98,7 @@ const digits=s=>String(s||"").replace(/\D/g,"");
 
 function card(p){
  const box=el("article","","card"),rs=p.reviews||[],tel=digits(p.phone);
- box.append(el("h3",p.name),el("p",p.cat+" · "+(p.areas.length?p.areas.join(", "):"Area: ask when you call")));
+ box.append(el("h3",p.name),el("p",p.cat+" · "+(p.areas.length?p.areas.join(", "):"Location: unknown")));
  if(p.langs)box.append(el("p","Speaks: "+p.langs,"mute"));
  const avg=rs.length?rs.reduce((t,r)=>t+r.stars,0)/rs.length:0,n=Math.round(avg);
  box.append(el("p",rs.length?"★".repeat(n)+"☆".repeat(5-n)+" "+avg.toFixed(1)+" ("+rs.length+")":"No ratings yet","mute"));
@@ -107,21 +107,13 @@ function card(p){
  if(tel){const call=el("a","Call","call");call.href="tel:+"+tel;call.setAttribute("aria-label","Call "+p.name);row.append(call)}
  if(p.whatsapp){const book=el("a","Book on WhatsApp","book");book.href="https://wa.me/"+digits(p.whatsapp)+"?text="+encodeURIComponent(msg);book.target="_blank";book.rel="noopener";row.append(book)}
  box.append(row,status);
- const rate=el("div","","stars"),st=el("p","","mute"),send=el("button","Send rating on WhatsApp","primary"),stars=[];
- let chosen=0;send.hidden=true;rate.append(el("span","Rate:","mute"));
- for(let i=1;i<=5;i++){
-  const star=el("button","☆");star.type="button";star.setAttribute("aria-label",i+" star"+(i>1?"s":""));
-  star.onclick=()=>{chosen=i;stars.forEach((x,k)=>x.textContent=k<i?"★":"☆");send.hidden=false;st.textContent=""};
-  stars.push(star);rate.append(star);
- }
- send.onclick=()=>sendToUs("Rating for "+p.name+": "+chosen+" out of 5 stars",st);
- box.append(rate,send,st);
+ box.append(el("p","Ratings are unavailable. No ratings have been collected yet.","mute"));
  return box;
 }
 function render(){
  if(!picked){$("list").replaceChildren(el("p","Tap a service to see the providers.","mute"));return}
  const a=$("area").value;
- const found=PROVIDERS.filter(p=>p.cat===picked&&(!a||!p.areas.length||p.areas.includes(a)));
+ const found=PROVIDERS.filter(p=>p.cat===picked&&(!a||p.areas.includes(a)));
  const g=el("section","","group");
  g.append(el("h2",picked),...(found.length?found.map(card):[el("p","No provider for "+picked+" in this area yet.","mute")]));
  $("list").replaceChildren(g);
