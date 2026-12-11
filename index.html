@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kumasi Home Services</title>
+<meta name="claude:search" content="A simple prototype directory of AC repairers, electricians and plumbers in Kumasi. Filter by service and area, book on WhatsApp, and leave a review. Uses sample providers.">
+<style>
+:root{--bg:#f5f6f3;--card:#fff;--ink:#17211c;--mute:#5d6a63;--line:#dde2dd;--go:#12703f;--on:#fff;--note:#fff3d6}
+@media (prefers-color-scheme:dark){:root{--bg:#121614;--card:#1b211e;--ink:#eef2ef;--mute:#a3b0a9;--line:#2e3732;--go:#4cc382;--on:#08170f;--note:#3a3017}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px 48px}
+h1{margin:0;font-size:1.6rem}h2{margin:0;font-size:1.1rem}p{margin:6px 0}
+.mute{color:var(--mute);font-size:.9rem}
+select,input,textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+button,.book{border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:10px 14px;font:inherit;cursor:pointer;text-decoration:none}
+.book,button.primary{background:var(--go);border-color:var(--go);color:var(--on);font-weight:600}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Kumasi Home Services</h1>
+<p class="mute">Find a provider and book directly on WhatsApp.</p>
+
+<style>.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}form{display:grid;gap:8px;margin-top:12px}.rev{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}</style>
+<div class="filters">
+<label>Service<select id="cat"><option value="">All services</option></select></label>
+<label>Area<select id="area"><option value="">All areas</option></select></label>
+</div>
+<div id="list" aria-live="polite"></div>
+
+<section class="card">
+<h2>Can't find your service?</h2>
+<p class="mute">Tell us what you need and we will look for it.</p>
+<form id="req">
+<label>What do you need?<textarea id="need" maxlength="300" required></textarea></label>
+<label>Your area<input id="where" maxlength="60" required></label>
+<a href="#" id="send" class="book" style="text-align:center">Send request on WhatsApp</a>
+<p id="reqStatus" class="mute" aria-live="polite"></p>
+</form>
+</section>
+
+<section class="card">
+<h2>Contact us</h2>
+<p class="mute">Questions, complaints, or want to join as a provider?</p>
+<form id="contact">
+<label>Your name<input id="cname" maxlength="60" required></label>
+<label>Message<textarea id="cmsg" maxlength="500" required></textarea></label>
+<button class="primary">Send on WhatsApp</button>
+<p id="cStatus" class="mute" aria-live="polite"></p>
+</form>
+</section>
+</main>
+<script>
+// Your own WhatsApp number (requests, reviews, contact): country code, digits only (233...).
+const MY_WHATSAPP="";
+function sendToUs(msg,status){
+ if(!MY_WHATSAPP){status.textContent="No number added yet, so nothing was sent. The message would be: "+msg;return}
+ const url="https://wa.me/"+MY_WHATSAPP+"?text="+encodeURIComponent(msg);
+ const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.textContent="Open WhatsApp";
+ status.replaceChildren(a,document.createTextNode(" and press send to finish."));
+ a.click();
+}
+const val=id=>document.getElementById(id).value.trim();
+document.getElementById("send").onclick=e=>{
+ e.preventDefault();
+ if(document.getElementById("req").reportValidity())sendToUs("Hello, I am looking for a service.\nI need: "+val("need")+"\nArea: "+val("where"),document.getElementById("reqStatus"));
+};
+document.getElementById("req").onsubmit=e=>e.preventDefault();
+document.getElementById("contact").onsubmit=e=>{
+ e.preventDefault();
+ sendToUs("Hello, my name is "+val("cname")+".\n"+val("cmsg"),document.getElementById("cStatus"));
+};
+</script>
+<script>
+// To add a real provider: edit this list. whatsapp = number with country code, digits only (233...).
+// To publish a customer review, add to that provider: reviews:[{name:"...",stars:5,text:"..."}]
+const PROVIDERS=[
+ {id:"s1",name:"Sample AC Repairer",cat:"AC repair",areas:["Ahodwo","Nhyiaeso","Adum"],langs:"English, Twi",whatsapp:""},
+ {id:"s2",name:"Sample Electrician",cat:"Electrician",areas:["Asokwa","Ahodwo","Santasi"],langs:"English, Twi",whatsapp:""},
+ {id:"s3",name:"Sample Plumber",cat:"Plumber",areas:["Bantama","Suame","Adum"],langs:"English, Twi",whatsapp:""}
+];
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+for(const c of [...new Set(PROVIDERS.map(p=>p.cat))])$("cat").add(new Option(c));
+for(const a of [...new Set(PROVIDERS.flatMap(p=>p.areas))].sort())$("area").add(new Option(a));
+
+function card(p){
+ const box=el("article","","card"),rs=p.reviews||[];
+ box.append(el("h2",p.name),el("p",p.cat+" · "+p.areas.join(", ")),el("p","Speaks: "+p.langs,"mute"));
+ box.append(el("p",rs.length?"★ "+(rs.reduce((s,r)=>s+r.stars,0)/rs.length).toFixed(1)+" ("+rs.length+" review"+(rs.length>1?"s":"")+")":"No reviews yet","mute"));
+ const row=el("div","","row"),msg="Hello, I found you on Kumasi Home Services. I need help with: ";
+ let book;
+ const status=el("p","","mute");
+ if(p.whatsapp){book=el("a","Book on WhatsApp","book");book.href="https://wa.me/"+p.whatsapp+"?text="+encodeURIComponent(msg);book.target="_blank";book.rel="noopener"}
+ else{book=el("button","Book on WhatsApp","primary");book.onclick=()=>status.textContent="No number added yet. With a real number, WhatsApp opens with: “"+msg+"”"}
+ const write=el("button","Write a review");
+ row.append(book,write);box.append(row,status);
+ for(const r of rs){const d=el("div","","rev");d.append(el("strong","★".repeat(r.stars)+"☆".repeat(5-r.stars)+"  "+r.name),el("p",r.text));box.append(d)}
+ write.onclick=()=>{
+  if(box.querySelector("form"))return;
+  const f=el("form"),n=el("input"),s=el("select"),t=el("textarea"),b=el("button","Send review on WhatsApp","primary"),st=el("p","","mute");
+  n.placeholder="Your name";n.required=true;n.maxLength=40;t.placeholder="How was the service?";t.required=true;t.maxLength=300;s.required=true;
+  s.add(new Option("Choose a rating",""));for(let i=5;i>0;i--)s.add(new Option(i+" star"+(i>1?"s":""),i));
+  f.append(n,s,t,b,st);
+  f.onsubmit=e=>{e.preventDefault();sendToUs("Review for "+p.name+"\nName: "+n.value.trim()+"\nStars: "+s.value+"\n"+t.value.trim(),st)};
+  box.append(f);n.focus();
+ };
+ return box;
+}
+function render(){
+ const c=$("cat").value,a=$("area").value;
+ const found=PROVIDERS.filter(p=>(!c||p.cat===c)&&(!a||p.areas.includes(a)));
+ $("list").replaceChildren(...(found.length?found.map(card):[el("p","No provider for this service in this area yet.")]));
+}
+$("cat").onchange=$("area").onchange=render;
+render();
+</script>
+</body>
+</html>
