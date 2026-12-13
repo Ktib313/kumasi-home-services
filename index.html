@@ -11,6 +11,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 main{max-width:640px;margin:auto;padding:20px 16px 48px}
 h1{margin:0;font-size:1.6rem}h2{margin:0;font-size:1.1rem}h3{margin:0;font-size:1.05rem}p{margin:6px 0}
+.brand-logo{display:block;width:min(240px,100%);height:auto}
 .mute{color:var(--mute);font-size:.9rem}
 select,input,textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
 button,.book,.call{border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:10px 14px;font:inherit;cursor:pointer;text-decoration:none}
@@ -27,7 +28,7 @@ footer{border-top:1px solid var(--line);margin-top:24px;padding-top:16px;text-al
 </head>
 <body>
 <main>
-<h1>Kumasi Home Services</h1>
+<h1><img class="brand-logo" src="logo.svg" alt="Kumasi Home Services"></h1>
 <div class="intro">
 <p class="mute">Choose a service to find local providers. Call or book directly on WhatsApp.</p>
 <button type="button" id="share" class="call">Share this website</button>
